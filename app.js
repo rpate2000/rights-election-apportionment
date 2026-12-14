@@ -25,10 +25,10 @@ function render(change){
   const budget=awards(rows,pool,policy), requested=rows.reduce((n,r)=>n+r.extra,0);
   evidence=rows.filter(r=>($("cohort").value==="all"||r.group===+$("cohort").value)&&r.extra>=+$("minimum").value);
   scope=issue;
-  const delta=previous&&previous.budget!==budget?" (previous "+fmt(previous.budget)+")":"";
-  const view=previous&&previous.view!==evidence.length?" (previous "+fmt(previous.view)+")":"";
-  const demand=previous&&previous.requested!==requested?" (previous "+fmt(previous.requested)+")":"";
-  $("summary").textContent=(change?change+" · ":"Baseline · ")+fmt(budget)+" extra shares awarded"+delta+" of "+fmt(requested)+" requested"+demand+". "+fmt(evidence.length)+" accounts in view"+view+". "+fmt(requested-budget)+" unmet; "+fmt(pool-budget)+" pool shares unused.";
+  const delta=previous?" (previous "+fmt(previous.budget)+")":"";
+  const view=previous?" (previous "+fmt(previous.view)+")":"";
+  const demand=previous?" (previous "+fmt(previous.requested)+")":"";
+  $("summary").textContent=(change?change+" · ":"Baseline (default settings) · ")+fmt(budget)+" extra shares awarded"+delta+" of "+fmt(requested)+" requested"+demand+". "+fmt(evidence.length)+" accounts in view"+view+". "+fmt(requested-budget)+" unmet; "+fmt(pool-budget)+" pool shares unused.";
   const shifted=previous?.issue===issue?rows.filter(r=>r.award!==previous.allocation[r.id]).length:0;
   const winners=rows.filter(r=>r.award>0).length;
   if(previous?.issue===issue && change && !change.startsWith("View only:"))$("summary").textContent+=" "+fmt(shifted)+" accounts changed award vs. previous settings.";
@@ -41,8 +41,8 @@ function render(change){
   $("download").disabled=!evidence.length;
 }
 $("form").addEventListener("submit",e=>e.preventDefault());
-$("form").addEventListener("input",e=>render((e.target.id==="cohort"||e.target.id==="minimum"?"View only: ":"Scenario: ")+names[e.target.id]));
-$("form").addEventListener("reset",()=>setTimeout(()=>render("Baseline restored")));
+$("form").addEventListener("input",e=>{const el=e.target;const value=el.selectedOptions?.[0]?.textContent??el.value;render((el.id==="cohort"||el.id==="minimum"?"View only: ":"Scenario: ")+names[el.id]+" set to "+value)});
+$("form").addEventListener("reset",()=>setTimeout(()=>render("Baseline restored (default settings)")));
 $("download").addEventListener("click",()=>{
   const csv=["issue,account,cohort,rights,winning_minute,instruction,basic_units,extra_requested,extra_awarded",...evidence.map(r=>[scope,"A-"+String(r.id+1).padStart(5,"0"),channels[r.group],r.rights,r.minute<0?"":r.minute,r.seq<0?"None":stages[r.seq],r.basic,r.extra,r.award].join(","))].join("\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})),link=document.createElement("a");link.href=url;link.download=scope+"-allocation.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
